@@ -73,7 +73,6 @@ let marquee: { x0: number; y0: number; x1: number; y1: number } | null = null;
 let panStart: { x: number; y: number } | null = null;
 let panOrigin = { x: 0, y: 0 };
 let dragSelect: { last: Point; dx: number; dy: number } | null = null;
-let longPress: { x: number; y: number; timer: number } | null = null;
 let ctxJustOpenedAt = 0;
 let spaceHeld = false;
 
@@ -559,18 +558,10 @@ stage.addEventListener('pointerdown', e => {
       marquee = { x0: world.x, y0: world.y, x1: world.x, y1: world.y };
       requestLive();
     }
-    const lx = e.clientX, ly = e.clientY;
-    longPress = {
-      x: lx, y: ly,
-      timer: window.setTimeout(() => { longPress = null; marquee = null; dragSelect = null; openCtx(lx, ly, world); }, 450),
-    };
   }
 });
 
 stage.addEventListener('pointermove', e => {
-  if (longPress && Math.hypot(e.clientX - longPress.x, e.clientY - longPress.y) > 8) {
-    clearTimeout(longPress.timer); longPress = null;
-  }
   if (panStart) {
     if (!state.panLockX) state.pan.x = panOrigin.x + (e.clientX - panStart.x);
     state.pan.y = panOrigin.y + (e.clientY - panStart.y);
@@ -612,7 +603,6 @@ stage.addEventListener('pointermove', e => {
 });
 
 window.addEventListener('pointerup', () => {
-  if (longPress) { clearTimeout(longPress.timer); longPress = null; }
   panStart = null;
   if (liveShape) {
     state.items.push(liveShape); pushAction({ type: 'add', item: liveShape });
