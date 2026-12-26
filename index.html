@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Slate — TypeScript Whiteboard</title>
+<link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="grid"></canvas>
+  <canvas id="draw"></canvas>
+  <canvas id="live"></canvas>
+</div>
+
+<div class="hint" id="hint"></div>
+<div id="ocr-pill"><span class="odot"></span><span id="ocr-pill-text">Math + Letter OCR</span></div>
+<div id="ocr-chips"></div>
+<div id="rec-timer"><span class="rdot"></span><span id="rec-time">0:00</span></div>
+
+<!-- Floating Selection Action Bar -->
+<div id="sel-bar">
+  <button id="sb-cut" title="Cut (⌘X)">Cut</button>
+  <button id="sb-copy" title="Copy (⌘C)">Copy</button>
+  <button id="sb-group" title="Group (⌘G)">Group</button>
+  <button id="sb-ungroup" title="Ungroup (⌘⇧G)">Ungroup</button>
+  <button id="sb-front" title="Bring to front">Front</button>
+  <button id="sb-back" title="Send to back">Back</button>
+  <button id="sb-ocr" title="Convert strokes via OCR">OCR</button>
+  <button id="sb-delete" class="danger" title="Delete">Delete</button>
+</div>
+
+<!-- Right-click / long-click context menu -->
+<div id="ctx-menu">
+  <button id="ctx-cut">Cut <span class="kbd">⌘X</span></button>
+  <button id="ctx-copy">Copy <span class="kbd">⌘C</span></button>
+  <button id="ctx-paste">Paste <span class="kbd">⌘V</span></button>
+  <div class="ctx-sep"></div>
+  <button id="ctx-group">Group <span class="kbd">⌘G</span></button>
+  <button id="ctx-ungroup">Ungroup <span class="kbd">⌘⇧G</span></button>
+  <button id="ctx-front">Bring Forward</button>
+  <button id="ctx-back">Send Back</button>
+  <button id="ctx-ocr">Recognize Symbol</button>
+  <div class="ctx-sep"></div>
+  <button id="ctx-delete" class="danger">Delete <span class="kbd">Del</span></button>
+</div>
+
+<!-- File Manager Modal -->
+<div id="fm-backdrop">
+  <div id="fm-modal" role="dialog" aria-label="File Manager">
+    <div class="fm-head">
+      <h2>File Manager</h2>
+      <input type="text" id="fm-search" class="fm-search" placeholder="Search boards…">
+      <button class="mini" id="fm-new">+ New Board</button>
+      <button class="mini" id="fm-import">Import .json</button>
+      <button class="mini" id="fm-backup">Backup All</button>
+      <input type="file" id="fm-import-input" accept=".json,application/json" style="display:none">
+      <button class="mini" id="fm-close">✕</button>
+    </div>
+    <div class="fm-body" id="fm-list"></div>
+    <div class="fm-foot">
+      <span id="fm-stats">0 boards</span>
+      <span id="fm-storage">0 KB</span>
+    </div>
+  </div>
+</div>
+
+<!-- Main Toolbar -->
+<div id="toolbar">
+  <button class="tbtn" id="btn-fm" title="File Manager (M)">📁</button>
+  <div class="sep"></div>
+  <button class="tbtn active" data-tool="pen" id="btn-pen" title="Pen (P)">✏️</button>
+  <button class="tbtn" data-tool="eraser" id="btn-eraser" title="Eraser (E)">🧽</button>
+  <button class="tbtn" data-tool="select" id="btn-select" title="Select (V)">↖</button>
+  <button class="tbtn" data-tool="hand" id="btn-hand" title="Pan (H / Space)">✋</button>
+  <button class="tbtn" data-tool="text" id="btn-text" title="Text box (T)">T</button>
+  <button class="tbtn" data-tool="sticky" id="btn-sticky" title="Sticky note (N)">📝</button>
+  <button class="tbtn" data-tool="rect" id="btn-rect" title="Rectangle">▢</button>
+  <button class="tbtn" data-tool="circle" id="btn-circle" title="Circle">◯</button>
+  <button class="tbtn" data-tool="arrow" id="btn-arrow" title="Arrow">↗</button>
+  <div class="sep"></div>
+  <button class="tbtn" id="btn-ruler" title="Apple Notes Ruler Guide">📏</button>
+  <button class="tbtn" id="btn-ocr" title="Toggle Web-Worker Math + Letter OCR (O)">AI</button>
+  <div class="sep"></div>
+  <button class="tbtn" id="btn-undo" title="Undo (⌘Z)">↶</button>
+  <button class="tbtn" id="btn-redo" title="Redo (⌘⇧Z)">↷</button>
+  <div class="sep"></div>
+  <button class="tbtn" id="btn-zoomout" title="Zoom out">−</button>
+  <button class="tbtn" id="btn-zoomlabel" title="Reset zoom"><span id="zoomval">100%</span></button>
+  <button class="tbtn" id="btn-zoomin" title="Zoom in">+</button>
+  <div class="sep"></div>
+  <button class="tbtn" id="btn-record" title="Record 60 fps (R)">●</button>
+  <button class="tbtn" id="btn-settings" title="Settings">⚙</button>
+</div>
+
+<!-- Settings Popover -->
+<div class="pop" id="pop-settings">
+  <div class="pop-row"><label>Pen Style</label>
+    <select id="sel-pen-style">
+      <option value="pen">Monoline Pen</option>
+      <option value="calligraphy">Calligraphy Ink</option>
+      <option value="highlighter">Highlighter</option>
+      <option value="dashed">Dashed</option>
+      <option value="laser">Laser Pointer</option>
+    </select>
+  </div>
+  <div class="pop-row"><label>Color</label><input type="color" id="inp-color" value="#e0413b"></div>
+  <div class="pop-row"><label>Width</label><input type="range" id="inp-size" min="1" max="24" step="0.5" value="3"></div>
+  <div class="pop-row"><label>Eraser</label>
+    <select id="sel-eraser-mode">
+      <option value="split">Path Split (Apple Notes)</option>
+      <option value="stroke">Whole Stroke</option>
+    </select>
+  </div>
+  <div class="pop-row"><label>OCR Engine</label>
+    <select id="sel-ocr-engine">
+      <option value="paddle" selected>PaddleOCR (PP-OCRv4 ONNX)</option>
+      <option value="fast">Fast (Math + A–Z)</option>
+      <option value="neural">Tesseract.js (WASM)</option>
+    </select>
+  </div>
+  <div class="pop-row"><label>OCR Mode</label>
+    <select id="sel-ocr-mode">
+      <option value="all">Math + Letters (A–Z)</option>
+      <option value="math">Math &amp; Digits</option>
+      <option value="letters">Letters (A–Z)</option>
+    </select>
+  </div>
+  <div class="pop-row"><label>Rec FPS</label>
+    <select id="sel-rec-fps">
+      <option value="60" selected>60 fps</option>
+      <option value="30">30 fps</option>
+    </select>
+  </div>
+  <div class="pop-row"><label>BG Style</label>
+    <select id="sel-bg-style">
+      <option value="dot">Dot</option>
+      <option value="grid">Grid</option>
+      <option value="lines">Lines</option>
+      <option value="plain">Plain</option>
+    </select>
+  </div>
+  <div class="pop-row">
+    <button class="mini" id="btn-export-png">Export PNG</button>
+    <button class="mini" id="btn-theme">Toggle Theme</button>
+    <button class="mini" id="btn-clear">Clear</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>
