@@ -771,6 +771,46 @@ document.getElementById('fm-import-input')!.addEventListener('change', async e =
   } catch { showHint('Invalid JSON file'); }
 });
 
+function zoomAt(cx: number, cy: number, newZoom: number): void {
+  const z = clamp(newZoom, 0.1, 8);
+  const wx = (cx - state.pan.x) / state.zoom;
+  const wy = (cy - state.pan.y) / state.zoom;
+  state.zoom = z;
+  state.pan.x = cx - wx * z;
+  state.pan.y = cy - wy * z;
+  document.getElementById('zoomval')!.textContent = Math.round(z * 100) + '%';
+  renderer.drawGrid(state);
+  updateSelBar();
+  requestRender();
+}
+
+function resetZoom(): void {
+  state.zoom = 1;
+  state.pan = { x: 0, y: 0 };
+  document.getElementById('zoomval')!.textContent = '100%';
+  renderer.drawGrid(state);
+  updateSelBar();
+  requestRender();
+}
+
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (e.ctrlKey || e.metaKey) {
+    const factor = Math.exp(-e.deltaY * 0.008);
+    zoomAt(e.clientX, e.clientY, state.zoom * factor);
+  } else {
+    if (!state.panLockX) state.pan.x -= e.deltaX;
+    state.pan.y -= e.deltaY;
+    renderer.drawGrid(state);
+    updateSelBar();
+    requestRender();
+  }
+}, { passive: false });
+
+document.getElementById('btn-zoomin')!.addEventListener('click', () => zoomAt(innerWidth / 2, innerHeight / 2, state.zoom * 1.2));
+document.getElementById('btn-zoomout')!.addEventListener('click', () => zoomAt(innerWidth / 2, innerHeight / 2, state.zoom / 1.2));
+document.getElementById('btn-zoomlabel')!.addEventListener('click', resetZoom);
+
 document.getElementById('sel-pen-style')!.addEventListener('change', e => { state.penStyle = (e.target as HTMLSelectElement).value as AppState['penStyle']; });
 document.getElementById('inp-color')!.addEventListener('input', e => { state.penColor = (e.target as HTMLInputElement).value; });
 document.getElementById('inp-size')!.addEventListener('input', e => { state.penSize = +(e.target as HTMLInputElement).value; });
@@ -840,6 +880,9 @@ window.addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'e') setTool('eraser');
   if (e.key.toLowerCase() === 'v') setTool('select');
   if (e.key.toLowerCase() === 'h') setTool('hand');
+  if (e.key === '+' || e.key === '=') zoomAt(innerWidth / 2, innerHeight / 2, state.zoom * 1.2);
+  if (e.key === '-' || e.key === '_') zoomAt(innerWidth / 2, innerHeight / 2, state.zoom / 1.2);
+  if (e.key === '0') resetZoom();
 });
 window.addEventListener('keyup', e => { if (e.code === 'Space') spaceHeld = false; });
 
